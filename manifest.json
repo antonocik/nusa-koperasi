@@ -1,0 +1,13 @@
+{
+  "name": "Nusa — Simpan pinjam koperasi desa",
+  "short_name": "Nusa",
+  "description": "Buku simpan pinjam koperasi yang bekerja tanpa sinyal.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E8DFC9",
+  "theme_color": "#1B3A2F",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

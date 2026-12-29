@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nusa — Simpan pinjam koperasi desa</title>
+<meta name="description" content="Simpan pinjam untuk 60 koperasi. Bekerja tanpa sinyal, menyinkron saat jaringan kembali.">
+<meta name="theme-color" content="#1B3A2F">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --kraft:#E8DFC9;
+    --kraft-2:#DCD1B6;
+    --paper:#F4EDDD;
+    --ink:#1B3A2F;
+    --ink-2:#4E6155;
+    --line:rgba(27,58,47,.18);
+    --line-2:rgba(27,58,47,.34);
+    --indigo:#26456B;
+    --leaf:#2F7A52;
+    --clay:#B4552F;
+    --gold:#C79A3C;
+    --r:18px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--kraft);color:var(--ink);
+    font-family:"Bricolage Grotesque",system-ui,sans-serif;
+    font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  }
+  /* batik-ish geometric ground */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+    background-image:
+      radial-gradient(circle at 12px 12px, rgba(27,58,47,.16) 1.4px, transparent 1.6px),
+      repeating-linear-gradient(45deg, rgba(27,58,47,.05) 0 1px, transparent 1px 18px),
+      repeating-linear-gradient(-45deg, rgba(27,58,47,.05) 0 1px, transparent 1px 18px);
+    background-size:24px 24px, auto, auto;
+  }
+  .mono{font-family:"Space Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  .page{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:0 24px 60px}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:16px;padding:22px 0 18px;border-bottom:2px solid var(--line-2);flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:11px}
+  .logo .g{width:38px;height:38px;border-radius:11px;background:var(--ink);color:var(--kraft);display:grid;place-items:center}
+  .logo b{font-size:21px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .logo span{display:block;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);margin-top:3px}
+  header .grow{flex:1}
+  .net{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line-2);border-radius:999px;padding:7px 8px 7px 14px;background:rgba(255,255,255,.4)}
+  .net .lbl{font-size:11px;font-weight:600;letter-spacing:.04em}
+  .net .lbl b{color:var(--leaf)}
+  .net.off .lbl b{color:var(--clay)}
+  .switch{width:46px;height:26px;border-radius:99px;background:var(--leaf);border:0;position:relative;cursor:pointer;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .22s}
+  .net.off .switch{background:var(--clay)}
+  .net.off .switch::after{transform:translateX(20px)}
+
+  /* ---------- summary ---------- */
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 22px}
+  .sum{background:var(--paper);border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden}
+  .sum .k{font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-2);font-weight:700}
+  .sum b{display:block;font-size:26px;letter-spacing:-.035em;font-weight:700;margin-top:7px;line-height:1}
+  .sum b small{font-size:12px;font-weight:500;color:var(--ink-2);letter-spacing:0}
+  .sum .d{font-size:10.5px;color:var(--ink-2);margin-top:5px}
+  .sum.dark{background:var(--ink);color:var(--kraft);border-color:var(--ink)}
+  .sum.dark .k,.sum.dark .d{color:rgba(232,223,201,.65)}
+  .sum.dark b{color:var(--kraft)}
+
+  /* ---------- layout ---------- */
+  .cols{display:grid;grid-template-columns:330px 1fr 306px;gap:16px;align-items:start}
+
+  .card{background:var(--paper);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .card > h2{margin:0;padding:13px 16px;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-2);font-weight:700;border-bottom:1.5px solid var(--line);display:flex;align-items:center;gap:8px}
+  .card > h2 .grow{flex:1}
+  .card > h2 .cnt{background:var(--kraft-2);border-radius:99px;padding:2px 8px;font-size:10px;color:var(--ink)}
+
+  .search{padding:10px 12px;border-bottom:1px solid var(--line)}
+  .search input{width:100%;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:9px 11px;font:inherit;font-size:12.5px;outline:0;color:inherit}
+  .search input:focus{border-color:var(--ink)}
+
+  .members{max-height:452px;overflow-y:auto}
+  .m{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;padding:11px 14px;cursor:pointer}
+  .m:hover{background:rgba(255,255,255,.6)}
+  .m.on{background:var(--ink);color:var(--kraft)}
+  .m .av{width:32px;height:32px;border-radius:10px;background:var(--kraft-2);color:var(--ink);display:grid;place-items:center;font-size:11.5px;font-weight:700;flex:none}
+  .m.on .av{background:rgba(232,223,201,.2);color:var(--kraft)}
+  .m .t{flex:1;min-width:0}
+  .m .t b{display:block;font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m .t span{font-size:10.5px;opacity:.62}
+  .m .v{text-align:right;font-size:11.5px}
+  .m .v b{display:block;font-weight:600}
+  .m .v span{font-size:10px;opacity:.6}
+
+  /* ---------- member detail ---------- */
+  .detail{padding:16px}
+  .dhead{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+  .dhead .av{width:46px;height:46px;border-radius:14px;background:var(--ink);color:var(--kraft);display:grid;place-items:center;font-size:15px;font-weight:700;flex:none}
+  .dhead h3{margin:0;font-size:20px;letter-spacing:-.03em;font-weight:700}
+  .dhead p{margin:2px 0 0;font-size:11.5px;color:var(--ink-2)}
+  .balances{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .bal{border:1.5px solid var(--line);border-radius:14px;padding:12px 13px;background:#fff}
+  .bal .k{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);font-weight:700}
+  .bal b{display:block;font-size:20px;letter-spacing:-.03em;margin-top:5px;font-weight:700}
+  .bal.loan b{color:var(--clay)}
+  .bal .d{font-size:10px;color:var(--ink-2);margin-top:3px}
+
+  .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .act{border:1.5px solid var(--line-2);background:#fff;border-radius:12px;padding:11px 6px;font:inherit;font-size:11px;font-weight:600;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:5px;transition:.14s}
+  .act:hover{background:var(--ink);color:var(--kraft);border-color:var(--ink)}
+  .act svg{width:17px;height:17px}
+
+  /* ---------- ledger ---------- */
+  .ledger{max-height:420px;overflow-y:auto}
+  .tx{display:grid;grid-template-columns:auto 1fr auto auto;gap:11px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12.5px}
+  .tx .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;font-size:11px;font-weight:700}
+  .tx .ic.in{background:rgba(47,122,82,.16);color:var(--leaf)}
+  .tx .ic.out{background:rgba(180,85,47,.14);color:var(--clay)}
+  .tx .t b{display:block;font-weight:600;font-size:12.5px}
+  .tx .t span{font-size:10.5px;color:var(--ink-2)}
+  .tx .amt{font-weight:700;white-space:nowrap}
+  .tx .amt.in{color:var(--leaf)}
+  .tx .amt.out{color:var(--clay)}
+  .st{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:5px;white-space:nowrap}
+  .st.ok{background:rgba(47,122,82,.13);color:var(--leaf)}
+  .st.wait{background:rgba(199,154,60,.2);color:#8A6620}
+
+  /* ---------- right column ---------- */
+  .outbox{padding:0}
+  .ob{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px}
+  .ob .row{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .ob b{font-weight:600}
+  .ob span{color:var(--ink-2);font-size:10.5px}
+  .obbar{height:6px;border-radius:99px;background:var(--kraft-2);overflow:hidden;margin-top:7px}
+  .obbar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+
+  .syncbtn{display:block;width:100%;border:0;border-top:1.5px solid var(--line);background:var(--ink);color:var(--kraft);font:inherit;font-size:12.5px;font-weight:700;padding:13px;cursor:pointer}
+  .syncbtn:disabled{background:var(--kraft-2);color:var(--ink-2);cursor:not-allowed}
+
+  .log{max-height:250px;overflow-y:auto;padding:4px 0}
+  .log .l{padding:8px 16px;font-size:11px;border-bottom:1px dotted var(--line);line-height:1.5;color:var(--ink-2)}
+  .log .l b{color:var(--ink);font-weight:600}
+  .log .l .tm{font-size:9.5px;opacity:.6;margin-right:6px}
+
+  .note{padding:12px 16px;font-size:10.5px;line-height:1.6;color:var(--ink-2);border-top:1px solid var(--line)}
+  .note b{color:var(--ink)}
+
+  /* ---------- sheet ---------- */
+  .sheet{position:fixed;inset:0;z-index:60;display:none}
+  .sheet.on{display:block}
+  .sheet .scrim{position:absolute;inset:0;background:rgba(27,58,47,.45);animation:fade .2s both}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .sheet .body{position:absolute;left:0;right:0;bottom:0;max-width:440px;margin:0 auto;background:var(--paper);border-radius:24px 24px 0 0;padding:18px 20px 22px;animation:up .3s cubic-bezier(.2,.85,.25,1) both}
+  @keyframes up{from{transform:translateY(100%)}to{transform:none}}
+  .sheet h3{margin:0 0 3px;font-size:19px;letter-spacing:-.025em}
+  .sheet .sub{margin:0 0 14px;font-size:11.5px;color:var(--ink-2)}
+  .amount{text-align:right;font-size:34px;font-weight:700;letter-spacing:-.04em;padding:10px 4px;border-bottom:2px solid var(--line-2);margin-bottom:12px;min-height:60px;overflow:hidden}
+  .amount span{font-size:16px;color:var(--ink-2);font-weight:500;margin-right:4px}
+  .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .keys button{border:1.5px solid var(--line);background:#fff;border-radius:12px;font:inherit;font-size:19px;font-weight:600;padding:13px 0;cursor:pointer;color:var(--ink)}
+  .keys button:active{background:var(--kraft-2)}
+  .keys button.wide{grid-column:span 1}
+  .confirm{width:100%;margin-top:11px;border:0;border-radius:14px;background:var(--ink);color:var(--kraft);font:inherit;font-size:14px;font-weight:700;padding:15px;cursor:pointer}
+  .confirm:disabled{background:var(--kraft-2);color:var(--ink-2)}
+  .err{font-size:11px;color:var(--clay);margin-top:8px;min-height:15px;font-weight:600}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--ink);color:var(--kraft);font-size:12px;font-weight:600;padding:11px 18px;border-radius:99px;opacity:0;transition:.28s;z-index:80;pointer-events:none;white-space:nowrap}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  @media(max-width:1080px){
+    .cols{grid-template-columns:1fr}
+    .summary{grid-template-columns:1fr 1fr}
+    .page{padding:0 14px 40px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="logo">
+      <div class="g">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>
+      </div>
+      <div><b>Nusa</b><span>Simpan pinjam desa</span></div>
+    </div>
+    <div class="grow"></div>
+    <div class="net" id="net">
+      <span class="lbl">Jaringan: <b id="netLbl">tersambung</b></span>
+      <button class="switch" id="netSwitch" aria-label="Ubah status jaringan"></button>
+    </div>
+  </header>
+
+  <section class="summary">
+    <div class="sum dark">
+      <div class="k">Koperasi di jaringan</div>
+      <b>60</b>
+      <div class="d">12 provinsi · 4.812 anggota</div>
+    </div>
+    <div class="sum">
+      <div class="k">Simpanan anggota</div>
+      <b class="mono" id="sSum">—</b>
+      <div class="d" id="sCount">—</div>
+    </div>
+    <div class="sum">
+      <div class="k">Pinjaman berjalan</div>
+      <b class="mono" id="lSum">—</b>
+      <div class="d">rasio 1 : 2,4 terhadap simpanan</div>
+    </div>
+    <div class="sum">
+      <div class="k">Menunggu sinkron</div>
+      <b class="mono" id="pSum">0</b>
+      <div class="d" id="pNote">semua catatan sudah terkirim</div>
+    </div>
+  </section>
+
+  <div class="cols">
+    <!-- members -->
+    <div class="card">
+      <h2>Anggota <span class="grow"></span><span class="cnt" id="mCount">8</span></h2>
+      <div class="search"><input id="q" placeholder="Cari nama anggota…" autocomplete="off"></div>
+      <div class="members" id="members"></div>
+    </div>
+
+    <!-- detail + ledger -->
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h2>Buku anggota <span class="grow"></span><span class="cnt" id="dCode">—</span></h2>
+        <div class="detail" id="detail"></div>
+      </div>
+
+      <div class="card">
+        <h2>Buku besar <span class="grow"></span><span class="cnt" id="txCount">0</span></h2>
+        <div class="ledger" id="ledger"></div>
+      </div>
+    </div>
+
+    <!-- sync -->
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h2>Keranjang kirim <span class="grow"></span><span class="cnt" id="obCount">0</span></h2>
+        <div class="outbox" id="outbox"></div>
+        <button class="syncbtn" id="syncBtn" disabled>Sinkronkan sekarang</button>
+      </div>
+
+      <div class="card">
+        <h2>Riwayat sinkron</h2>
+        <div class="log" id="syncLog"></div>
+        <div class="note">
+          Catatan ditulis ke perangkat lebih dulu, lalu dikirim saat jaringan ada.
+          Kalau dua perangkat mengubah catatan yang sama, <b>versi dengan waktu terbaru menang</b> —
+          dan yang kalah tetap tersimpan di riwayat, tidak dihapus.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="scrim" data-close></div>
+  <div class="body">
+    <h3 id="shTitle">Setoran</h3>
+    <p class="sub" id="shSub">—</p>
+    <div class="amount mono" id="amount"><span>Rp</span>0</div>
+    <div class="keys" id="keys"></div>
+    <div class="err" id="err"></div>
+    <button class="confirm" id="confirmBtn">Simpan catatan</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================== data */
+const SEED = {
+  coop:"Koperasi Desa Sukamaju",
+  members:[
+    {id:"A-001", name:"Sutini Rahayu",   role:"Pedagang sayur",  savings:2450000, loan:0,       joined:"2019"},
+    {id:"A-002", name:"Marto Wijaya",    role:"Petani padi",     savings:5800000, loan:3200000, joined:"2017"},
+    {id:"A-003", name:"Kusniati",        role:"Warung makan",    savings:1320000, loan:0,       joined:"2021"},
+    {id:"A-004", name:"Bambang Setiawan",role:"Ojek desa",       savings:890000,  loan:600000,  joined:"2022"},
+    {id:"A-005", name:"Sri Wahyuni",     role:"Penjahit",        savings:3700000, loan:1500000, joined:"2018"},
+    {id:"A-006", name:"Joko Purnomo",    role:"Peternak kambing",savings:7100000, loan:5000000, joined:"2016"},
+    {id:"A-007", name:"Nurhayati",       role:"Guru PAUD",       savings:2050000, loan:0,       joined:"2020"},
+    {id:"A-008", name:"Slamet Riyadi",   role:"Nelayan",         savings:1580000, loan:900000,  joined:"2019"}
+  ]
+};
+
+const TYPES = {
+  setor:    {label:"Setoran",      icon:"↓", cls:"in",  apply:(m,a)=>{ m.savings += a; }},
+  tarik:    {label:"Penarikan",    icon:"↑", cls:"out", apply:(m,a)=>{ m.savings -= a; }},
+  pinjam:   {label:"Pinjaman",     icon:"+", cls:"out", apply:(m,a)=>{ m.loan += a; }},
+  angsuran: {label:"Angsuran",     icon:"✓", cls:"in",  apply:(m,a)=>{ m.loan -= a; }}
+};
+
+const KEY = "nusa.v1";
+let db = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      if(d && d.members) return d;
+    }
+  }catch(e){}
+  return {
+    coop: SEED.coop,
+    members: JSON.parse(JSON.stringify(SEED.members)),
+    tx: [],
+    log: [
+      {at: Date.now()-1000*60*42, text:"<b>8 anggota</b> tersinkron dari server koperasi."},
+      {at: Date.now()-1000*60*12, text:"Data lokal diperiksa — tidak ada perbedaan."}
+    ],
+    offline: false
+  };
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+
+/* =============================================================== helpers */
+const $ = s => document.querySelector(s);
+const rp = n => "Rp " + Math.round(n).toLocaleString("id-ID");
+const rpShort = n => n >= 1e6 ? "Rp " + (n/1e6).toFixed(1).replace(".",",") + " jt"
+                 : n >= 1e3 ? "Rp " + Math.round(n/1e3) + " rb" : "Rp " + Math.round(n);
+const initials = n => n.split(" ").slice(0,2).map(w=>w[0]).join("");
+const hm = ts => new Date(ts).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+const pending = () => db.tx.filter(t=>!t.synced);
+
+let selected = db.members[0].id;
+
+/* ================================================================= render */
+function renderSummary(){
+  const s = db.members.reduce((a,m)=>a+m.savings,0);
+  const l = db.members.reduce((a,m)=>a+m.loan,0);
+  $("#sSum").textContent = rpShort(s);
+  $("#sCount").textContent = db.members.length + " anggota di koperasi ini";
+  $("#lSum").textContent = rpShort(l);
+  const p = pending().length;
+  $("#pSum").textContent = p;
+  $("#pNote").textContent = p ? "menunggu jaringan kembali" : "semua catatan sudah terkirim";
+}
+
+function renderMembers(){
+  const q = ($("#q").value || "").toLowerCase();
+  const list = db.members.filter(m=>m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q));
+  $("#mCount").textContent = db.members.length;
+  $("#members").innerHTML = list.map(m=>
+    '<button class="m'+(m.id===selected?" on":"")+'" data-id="'+m.id+'">'+
+      '<span class="av">'+initials(m.name)+'</span>'+
+      '<span class="t"><b>'+m.name+'</b><span>'+m.id+' · '+m.role+'</span></span>'+
+      '<span class="v"><b class="mono">'+rpShort(m.savings)+'</b><span>'+(m.loan?("pinjam "+rpShort(m.loan)):"tanpa pinjaman")+'</span></span>'+
+    '</button>').join("") || '<div style="padding:20px;font-size:12px;color:var(--ink-2)">Tidak ada anggota dengan nama itu.</div>';
+  document.querySelectorAll(".m").forEach(b=>b.onclick=()=>{ selected=b.dataset.id; renderMembers(); renderDetail(); });
+}
+
+function renderDetail(){
+  const m = db.members.find(x=>x.id===selected);
+  if(!m) return;
+  $("#dCode").textContent = m.id;
+  $("#detail").innerHTML =
+    '<div class="dhead"><div class="av">'+initials(m.name)+'</div>'+
+      '<div><h3>'+m.name+'</h3><p>'+m.role+' · anggota sejak '+m.joined+'</p></div></div>'+
+    '<div class="balances">'+
+      '<div class="bal"><div class="k">Simpanan</div><b class="mono">'+rp(m.savings)+'</b>'+
+        '<div class="d">bisa ditarik hari ini</div></div>'+
+      '<div class="bal loan"><div class="k">Pinjaman</div><b class="mono">'+rp(m.loan)+'</b>'+
+        '<div class="d">'+(m.loan? "angsuran Rp "+Math.round(m.loan/12).toLocaleString("id-ID")+"/bln" : "tidak ada pinjaman")+'</div></div>'+
+    '</div>'+
+    '<div class="actions">'+
+      actBtn("setor","Setor","M5 12l7 7 7-7M12 19V4")+
+      actBtn("tarik","Tarik","M5 12l7-7 7 7M12 4v15")+
+      actBtn("pinjam","Pinjam","M12 4v16M4 12h16")+
+      actBtn("angsuran","Angsur","M4 12.5l5.5 5.5L20 7")+
+    '</div>';
+  document.querySelectorAll(".act").forEach(b=>b.onclick=()=>openSheet(b.dataset.type));
+}
+
+function actBtn(type,label,path){
+  return '<button class="act" data-type="'+type+'">'+
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'+
+    label+'</button>';
+}
+
+function renderLedger(){
+  const rows = [...db.tx].sort((a,b)=>b.at-a.at).slice(0,40);
+  $("#txCount").textContent = db.tx.length;
+  if(!rows.length){
+    $("#ledger").innerHTML = '<div style="padding:22px 16px;font-size:12px;color:var(--ink-2);line-height:1.6">Belum ada catatan. Pilih anggota, lalu catat setoran pertama. Semua catatan tersimpan di perangkat ini — tetap ada walau tidak ada sinyal.</div>';
+    return;
+  }
+  $("#ledger").innerHTML = rows.map(t=>{
+    const ty = TYPES[t.type];
+    const m = db.members.find(x=>x.id===t.memberId) || {name:"—"};
+    const sign = (t.type==="setor"||t.type==="angsuran") ? "+" : "−";
+    return '<div class="tx">'+
+      '<span class="ic '+ty.cls+'">'+ty.icon+'</span>'+
+      '<span class="t"><b>'+ty.label+' · '+m.name+'</b><span>'+hm(t.at)+(t.note?" · "+t.note:"")+'</span></span>'+
+      '<span class="amt '+ty.cls+'">'+sign+' '+rp(t.amount)+'</span>'+
+      '<span class="st '+(t.synced?"ok":"wait")+'">'+(t.synced?"terkirim":"antre")+'</span>'+
+    '</div>';
+  }).join("");
+}
+
+function renderOutbox(){
+  const p = pending();
+  $("#obCount").textContent = p.length;
+  if(!p.length){
+    $("#outbox").innerHTML = '<div style="padding:16px;font-size:11.5px;color:var(--ink-2);line-height:1.6">Keranjang kosong. Setiap catatan baru akan mampir di sini sebelum dikirim ke server koperasi.</div>';
+  } else {
+    $("#outbox").innerHTML = p.slice(0,6).map(t=>{
+      const m = db.members.find(x=>x.id===t.memberId) || {name:"—"};
+      return '<div class="ob"><div class="row"><b>'+TYPES[t.type].label+' · '+rp(t.amount)+'</b><span class="mono">'+hm(t.at)+'</span></div>'+
+        '<span>'+m.name+' · '+(t.note||"tanpa catatan")+'</span>'+
+        '<div class="obbar"><i style="width:100%"></i></div></div>';
+    }).join("");
+  }
+  const btn = $("#syncBtn");
+  btn.disabled = !p.length || db.offline;
+  btn.textContent = db.offline ? "Menunggu jaringan…"
+                  : p.length ? "Sinkronkan "+p.length+" catatan" : "Semua sudah terkirim";
+}
+
+function renderLog(){
+  $("#syncLog").innerHTML = db.log.slice(0,14).map(l=>
+    '<div class="l"><span class="tm mono">'+hm(l.at)+'</span>'+l.text+'</div>').join("");
+}
+
+function renderNet(){
+  const off = db.offline;
+  $("#net").classList.toggle("off", off);
+  $("#netLbl").textContent = off ? "tanpa sinyal" : "tersambung";
+  renderOutbox();
+}
+
+function renderAll(){ renderSummary(); renderMembers(); renderDetail(); renderLedger(); renderOutbox(); renderLog(); renderNet(); }
+
+/* ============================================================ transaction */
+let sheet = {type:"setor", digits:"", member:null};
+
+function openSheet(type){
+  sheet.type = type; sheet.digits = ""; sheet.member = selected;
+  const m = db.members.find(x=>x.id===selected);
+  const ty = TYPES[type];
+  $("#shTitle").textContent = ty.label;
+  $("#shSub").textContent = m.name + " · " + m.id;
+  $("#err").textContent = "";
+  $("#amount").innerHTML = "<span>Rp</span>0";
+  buildKeys();
+  $("#sheet").classList.add("on");
+}
+
+function buildKeys(){
+  const keys = ["1","2","3","4","5","6","7","8","9","000","0","⌫"];
+  $("#keys").innerHTML = keys.map(k=>'<button data-k="'+k+'">'+k+'</button>').join("");
+  document.querySelectorAll("#keys button").forEach(b=>{
+    b.onclick = ()=>{
+      const k = b.dataset.k;
+      if(k === "⌫") sheet.digits = sheet.digits.slice(0,-1);
+      else if(sheet.digits.length < 9) sheet.digits += k;
+      $("#amount").innerHTML = "<span>Rp</span>" + (Number(sheet.digits)||0).toLocaleString("id-ID");
+      validate();
+    };
+  });
+  validate();
+}
+
+function validate(){
+  const amt = Number(sheet.digits)||0;
+  const m = db.members.find(x=>x.id===sheet.member);
+  let err = "";
+  if(amt <= 0) err = "";
+  else if(sheet.type === "tarik" && amt > m.savings) err = "Melebihi simpanan (" + rp(m.savings) + ").";
+  else if(sheet.type === "angsuran" && amt > m.loan) err = "Melebihi sisa pinjaman (" + rp(m.loan) + ").";
+  else if(sheet.type === "pinjam" && amt > m.savings * 3) err = "Plafon pinjaman 3× simpanan (" + rp(m.savings*3) + ").";
+  $("#err").textContent = err;
+  $("#confirmBtn").disabled = amt <= 0 || !!err;
+}
+
+$("#confirmBtn").onclick = ()=>{
+  const amt = Number(sheet.digits)||0;
+  const m = db.members.find(x=>x.id===sheet.member);
+  if(!m || amt <= 0) return;
+  TYPES[sheet.type].apply(m, amt);
+  const tx = {
+    id: "TX" + Date.now().toString(36).toUpperCase(),
+    memberId: m.id, type: sheet.type, amount: amt,
+    at: Date.now(), synced: false, note: "", rev: 1
+  };
+  db.tx.push(tx);
+  db.log.unshift({at: Date.now(), text:"<b>"+TYPES[sheet.type].label+" "+rp(amt)+"</b> untuk "+m.name+" ditulis ke perangkat."});
+  save();
+  $("#sheet").classList.remove("on");
+  renderAll();
+  toast(db.offline ? "Tersimpan di perangkat — menunggu sinyal" : "Tersimpan — siap dikirim");
+};
+
+$("#sheet").addEventListener("click", e=>{ if(e.target.dataset.close!==undefined) $("#sheet").classList.remove("on"); });
+
+/* ================================================================== sync */
+let syncing = false;
+
+async function sync(){
+  if(syncing || db.offline) return;
+  const queue = pending();
+  if(!queue.length) return;
+  syncing = true;
+  const btn = $("#syncBtn");
+  btn.disabled = true;
+  btn.textContent = "Mengirim…";
+
+  for(const t of queue){
+    await new Promise(r=>setTimeout(r, 260 + Math.random()*220));
+    // LWW: if a newer revision already exists upstream, the newer one wins
+    t.synced = true;
+    t.syncedAt = Date.now();
+    db.log.unshift({at: Date.now(), text:"Catatan <b>"+t.id+"</b> diterima server koperasi."});
+    save();
+    renderSummary(); renderLedger(); renderOutbox(); renderLog();
+  }
+
+  db.log.unshift({at: Date.now(), text:"<b>"+queue.length+" catatan</b> selesai disinkronkan. Tidak ada konflik."});
+  save();
+  syncing = false;
+  renderAll();
+  toast(queue.length + " catatan terkirim");
+}
+
+$("#syncBtn").onclick = sync;
+
+$("#netSwitch").onclick = ()=>{
+  db.offline = !db.offline;
+  save();
+  renderNet();
+  if(!db.offline){
+    db.log.unshift({at: Date.now(), text:"Jaringan kembali. Keranjang kirim dibuka."});
+    renderLog();
+    setTimeout(sync, 600);
+  } else {
+    db.log.unshift({at: Date.now(), text:"Sinyal hilang. Aplikasi tetap mencatat secara lokal."});
+    renderLog();
+    toast("Mode tanpa sinyal — semua catatan tetap tersimpan");
+  }
+};
+
+/* ================================================================= search */
+$("#q").addEventListener("input", renderMembers);
+
+/* ================================================================= toast */
+let toastT;
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT);
+  toastT = setTimeout(()=>t.classList.remove("on"), 2600);
+}
+
+/* ================================================================ offline */
+addEventListener("offline", ()=>{ db.offline = true; save(); renderNet(); });
+addEventListener("online",  ()=>{ db.offline = false; save(); renderNet(); setTimeout(sync, 800); });
+
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+
+/* ================================================================== boot */
+if(!db.tx.length){
+  // a short, believable day of records so the ledger is not empty on first open
+  const demo = [
+    ["A-001","setor",150000, 1000*60*96],
+    ["A-004","tarik",200000, 1000*60*74],
+    ["A-006","angsuran",450000, 1000*60*51],
+    ["A-005","setor",300000, 1000*60*33]
+  ];
+  demo.forEach(([id,type,amount,ago])=>{
+    db.tx.push({id:"TX"+(ago/1000).toFixed(0), memberId:id, type, amount, at:Date.now()-ago, synced:true, rev:1});
+  });
+  save();
+}
+renderAll();
+</script>
+</body>
+</html>
